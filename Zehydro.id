@@ -1,0 +1,370 @@
+import React, { useState } from "react";
+import { 
+  Building, 
+  MapPin, 
+  Mail, 
+  Phone, 
+  Clock, 
+  BookOpen, 
+  Search, 
+  Sparkles, 
+  Award, 
+  FileText, 
+  Check, 
+  Edit,
+  X
+} from "lucide-react";
+import { Company, Sop, User } from "../types";
+
+interface EnterpriseProfileViewProps {
+  user: User;
+  company: Company;
+  sops: Sop[];
+  dark: boolean;
+  onUpdateCompany: (companyData: any) => void;
+  onAddSop: (sopData: any) => void;
+}
+
+export const EnterpriseProfileView: React.FC<EnterpriseProfileViewProps> = ({
+  user,
+  company,
+  sops,
+  dark,
+  onUpdateCompany,
+  onAddSop
+}) => {
+  const [searchTerm, setSearchTerm] = useState("");
+  const [showEditCompany, setShowEditCompany] = useState(false);
+  
+  // Edit Company fields local states
+  const [compName, setCompName] = useState(company.name);
+  const [compPhone, setCompPhone] = useState(company.phone);
+  const [compEmail, setCompEmail] = useState(company.email);
+  const [compAddress, setCompAddress] = useState(company.address);
+  const [compVision, setCompVision] = useState(company.vision);
+  const [compMission, setCompMission] = useState(company.mission);
+
+  // SOP state view toggle
+  const [selectedSop, setSelectedSop] = useState<Sop | null>(sops[0] || null);
+
+  const handleUpdateSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    onUpdateCompany({
+      name: compName,
+      phone: compPhone,
+      email: compEmail,
+      address: compAddress,
+      vision: compVision,
+      mission: compMission
+    });
+    setShowEditCompany(false);
+    alert(`Profil perusahaan zehaydro.id berhasil diperbaharui!`);
+  };
+
+  const handleSopSearch = (e: React.ChangeEvent<HTMLInputElement>) => {
+    setSearchTerm(e.target.value);
+  };
+
+  const filteredSops = sops.filter(sop => 
+    sop.title.toLowerCase().includes(searchTerm.toLowerCase()) || 
+    sop.category.toLowerCase().includes(searchTerm.toLowerCase()) ||
+    sop.steps.toLowerCase().includes(searchTerm.toLowerCase())
+  );
+
+  return (
+    <div className="space-y-6">
+      
+      {/* Title */}
+      <div className="pb-4 border-b-2 border-double border-zinc-200 dark:border-zinc-800">
+        <h1 className="text-3xl font-serif font-bold tracking-tight text-zinc-900 dark:text-zinc-50">Profil Perusahaan & SOP Internal</h1>
+        <p className={`text-xs ${dark ? "text-zinc-400" : "text-zinc-500"} mt-1`}>
+          Konfigurasi profile, visi misi perusahaan agritech, jadwal jam operasional harian, dan standard operating standards.
+        </p>
+      </div>
+
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+
+        {/* Corporate Profile Column */}
+        <div className="lg:col-span-1 space-y-6">
+          <div className={`p-5 rounded-2xl border ${dark ? "bg-zinc-900/30 border-zinc-850" : "bg-white border-zinc-200"}`}>
+            <div className="relative rounded-xl overflow-hidden h-32 bg-zinc-800">
+              <img 
+                src={company.banner} 
+                alt="Banner" 
+                referrerPolicy="no-referrer"
+                className="w-full h-full object-cover opacity-80" 
+              />
+              <div className="absolute inset-0 bg-gradient-to-t from-black/80 to-transparent"></div>
+              <div className="absolute bottom-3 left-3 flex items-center gap-3">
+                <img 
+                  src={company.logo} 
+                  alt="Logo" 
+                  referrerPolicy="no-referrer"
+                  className="w-10 h-10 rounded-lg object-cover border-2 border-emerald-500 bg-white" 
+                />
+                <div>
+                  <h3 className="font-extrabold text-sm text-white">{company.name}</h3>
+                  <span className="text-[9px] text-emerald-400 font-bold uppercase tracking-widest">Agritech Automation</span>
+                </div>
+              </div>
+            </div>
+
+            {/* Corporate Info variables list */}
+            <div className="space-y-3.5 mt-5 text-xs">
+              <div className="flex gap-2.5 items-start">
+                <MapPin className="w-4.5 h-4.5 text-zinc-400 shrink-0 mt-0.5" />
+                <p className={`font-semibold ${dark ? "text-zinc-300" : "text-zinc-700"}`}>
+                  {company.address}
+                </p>
+              </div>
+
+              <div className="flex gap-2.5 items-center">
+                <Mail className="w-4.5 h-4.5 text-zinc-400 shrink-0" />
+                <span className={`font-mono font-medium ${dark ? "text-zinc-300" : "text-zinc-700"}`}>
+                  {company.email}
+                </span>
+              </div>
+
+              <div className="flex gap-2.5 items-center">
+                <Phone className="w-4.5 h-4.5 text-zinc-400 shrink-0" />
+                <span className={`font-mono font-medium ${dark ? "text-zinc-300" : "text-zinc-700"}`}>
+                  {company.phone}
+                </span>
+              </div>
+            </div>
+
+            {/* Vision and Mission summary banner */}
+            <div className="space-y-3 mt-5 pt-4 border-t border-zinc-500/10 text-xs">
+              <div>
+                <span className="font-bold text-[9px] text-zinc-500 uppercase tracking-wider block">Visi Perusahaan</span>
+                <p className={`italic mt-1 leading-relaxed ${dark ? "text-zinc-400" : "text-zinc-650"}`}>{company.vision}</p>
+              </div>
+              <div>
+                <span className="font-bold text-[9px] text-zinc-500 uppercase tracking-wider block">Misi Perusahaan</span>
+                <p className={`italic mt-1 leading-relaxed ${dark ? "text-zinc-400" : "text-zinc-650"}`}>{company.mission}</p>
+              </div>
+            </div>
+
+            {/* Edit Profile Action triggers (Restricted) */}
+            {(user.role === "Super Admin" || user.role === "Admin Operasional") && (
+              <button
+                onClick={() => setShowEditCompany(true)}
+                className={`w-full py-2 bg-emerald-500 hover:bg-emerald-600 transition-colors text-white font-bold rounded-lg text-xs mt-5 flex items-center justify-center gap-1.5 cursor-pointer`}
+              >
+                <Edit className="w-4 h-4" />
+                <span>Ubah Data Perusahaan</span>
+              </button>
+            )}
+
+          </div>
+
+          {/* Jam Operasional Card */}
+          <div className={`p-5 rounded-2xl border ${dark ? "bg-zinc-900/30 border-zinc-850" : "bg-white border-zinc-200"}`}>
+            <h4 className="font-extrabold text-xs uppercase tracking-wider pb-3 border-b border-zinc-500/10 mb-4 flex items-center gap-2">
+              <Clock className="w-4 h-4 text-emerald-500" />
+              <span>Jam Kerja Operasional</span>
+            </h4>
+            
+            <ul className="space-y-3.5 text-xs">
+              <li className="flex justify-between items-center pb-2 border-b border-zinc-500/5">
+                <span className="font-bold">Senin - Jumat</span>
+                <span className="font-mono font-extrabold text-emerald-500">{company.weekdayHours}</span>
+              </li>
+              <li className="flex justify-between items-center pb-2 border-b border-zinc-500/5">
+                <span className="font-bold">Sabtu</span>
+                <span className="font-mono font-extrabold text-emerald-500">{company.saturdayHours}</span>
+              </li>
+              <li className="flex justify-between items-center">
+                <span className="font-bold text-red-500">Minggu (Libur)</span>
+                <span className="font-mono text-zinc-500">{company.sundayHours}</span>
+              </li>
+            </ul>
+
+            <div className={`p-3 rounded-xl border mt-4 text-[10px] leading-relaxed text-zinc-500 ${dark ? "bg-zinc-950 border-zinc-800" : "bg-zinc-50 border-zinc-150"}`}>
+              *) Seluruh petugas tandon siram mematuhi jadwal shift (pagi/sore/malam) di tandon induksi untuk pengawasan kontinyu.
+            </div>
+          </div>
+        </div>
+
+        {/* SOP Internal searchable manual documents columns */}
+        <div className="lg:col-span-2 space-y-6">
+          <div className={`p-5 rounded-2xl border ${dark ? "bg-zinc-900/30 border-zinc-850" : "bg-white border-zinc-200"}`}>
+            <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-3.5 pb-4 border-b border-zinc-500/10 mb-5">
+              <div>
+                <h3 className="font-extrabold text-sm uppercase tracking-wider flex items-center gap-1.5">
+                  <BookOpen className="w-4.5 h-4.5 text-emerald-500" />
+                  <span>Manual SOP Standar Operasional</span>
+                </h3>
+                <p className={`text-xs ${dark ? "text-zinc-500" : "text-zinc-400"} mt-0.5`}>Indeks pencarian file SOP kerja resmi internal perusahaan</p>
+              </div>
+
+              {/* Search file bar */}
+              <div className="relative shrink-0 w-full md:w-64">
+                <Search className="absolute left-2.5 top-2.5 w-3.5 h-3.5 text-zinc-400" />
+                <input 
+                  type="text" 
+                  value={searchTerm}
+                  onChange={handleSopSearch}
+                  placeholder="Cari kata kunci SOP..."
+                  className={`w-full p-2 pl-8 text-[11px] rounded-lg border focus:outline-none focus:ring-1 focus:ring-emerald-500 ${dark ? "bg-zinc-850 border-zinc-800 text-white placeholder-zinc-500" : "bg-zinc-50 border-zinc-200"}`}
+                />
+              </div>
+            </div>
+
+            {/* Layout split: left list SOP, right read details */}
+            <div className="grid grid-cols-1 md:grid-cols-5 gap-5">
+              
+              {/* SOP List navigation list */}
+              <div className="md:col-span-2 space-y-1.5 max-h-96 overflow-y-auto">
+                <span className="block text-[9px] uppercase font-bold text-zinc-500 px-2 tracking-widest mb-1">Daftar SOP</span>
+                {filteredSops.map(sop => (
+                  <button
+                    key={sop.id}
+                    onClick={() => setSelectedSop(sop)}
+                    className={`
+                      w-full text-left p-3 rounded-xl border text-xs font-semibold block transition-colors cursor-pointer
+                      ${selectedSop?.id === sop.id 
+                        ? (dark ? "bg-emerald-950/20 border-emerald-500 text-emerald-400" : "bg-emerald-50 border-emerald-500 text-emerald-800") 
+                        : (dark ? "bg-zinc-900 border-zinc-850 text-zinc-300 hover:bg-zinc-800" : "bg-zinc-50 border-zinc-150 text-zinc-650 hover:bg-zinc-100")
+                      }
+                    `}
+                  >
+                    <span className="font-bold block text-[10px] uppercase text-zinc-400">{sop.category}</span>
+                    <span className="block truncate mt-0.5">{sop.title}</span>
+                  </button>
+                ))}
+              </div>
+
+              {/* Read SOP steps core container */}
+              <div className={`md:col-span-3 p-5 rounded-xl border text-xs flex flex-col justify-between ${dark ? "bg-zinc-950/50 border-zinc-850" : "bg-zinc-50 border-zinc-150"}`}>
+                {selectedSop ? (
+                  <div className="space-y-4">
+                    <div className="border-b pb-3 border-zinc-500/10 flex justify-between items-start gap-4">
+                      <div>
+                        <span className="p-1 px-2.5 rounded bg-emerald-500/10 font-extrabold text-[9px] text-emerald-500 uppercase tracking-widest">{selectedSop.category}</span>
+                        <h4 className="font-extrabold text-sm mt-2 leading-snug">{selectedSop.title}</h4>
+                      </div>
+                      <span className="text-[10px] font-mono font-bold text-zinc-500 shrink-0">ID: {selectedSop.id}</span>
+                    </div>
+
+                    <div className="space-y-2 text-xs leading-relaxed max-h-60 overflow-y-auto pr-1">
+                      <span className="font-bold text-[10px] text-zinc-400 uppercase tracking-widest">Langkah Operasional:</span>
+                      <p className={`whitespace-pre-line font-medium ${dark ? "text-zinc-300" : "text-zinc-700"}`}>
+                        {selectedSop.steps}
+                      </p>
+                    </div>
+
+                    <div className="border-t pt-3 border-zinc-500/10 flex justify-between items-center text-[10px] text-zinc-500 font-semibold uppercase">
+                      <span>Penyusun SOP: {selectedSop.author}</span>
+                      <button
+                        onClick={() => alert(`📥 SOP DOWNLOAD:\nDokumen ${selectedSop.title}.pdf berhasil diunduh ke direktori unduhan!`)}
+                        className="p-1 px-3.5 bg-emerald-500 text-white hover:bg-emerald-600 font-bold transition-all rounded text-[9px] flex items-center gap-1 cursor-pointer"
+                      >
+                        <FileText className="w-3 h-3" />
+                        <span>Unduh PDF SOP</span>
+                      </button>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="text-center py-20 text-zinc-400 font-bold">
+                    Silakan pilih SOP dari daftar pencarian untuk ditayangkan.
+                  </div>
+                )}
+              </div>
+
+            </div>
+          </div>
+        </div>
+
+      </div>
+
+      {/* OPTIONAL MODAL: EDIT COMPANY PROFILE */}
+      {showEditCompany && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
+          <div className={`w-full max-w-lg rounded-2xl border p-6 overflow-hidden ${dark ? "bg-zinc-900 border-zinc-800 text-white" : "bg-white border-zinc-200 text-zinc-900"}`}>
+            <div className="flex justify-between items-center pb-4 border-b border-zinc-550/10">
+              <h3 className="text-base font-bold uppercase tracking-wider">Form Ubah Data Perusahaan</h3>
+              <button onClick={() => setShowEditCompany(false)} className="p-1 cursor-pointer"><X className="w-5 h-5 text-zinc-400" /></button>
+            </div>
+
+            <form onSubmit={handleUpdateSubmit} className="space-y-4 mt-4 text-xs">
+              <div>
+                <label className="block mb-1 font-bold text-zinc-400 uppercase">Nama Badan Usaha</label>
+                <input 
+                  type="text" 
+                  required 
+                  value={compName}
+                  onChange={(e) => setCompName(e.target.value)}
+                  className={`w-full p-2.5 rounded-lg border ${dark ? "bg-zinc-800 border-zinc-700 text-white" : "bg-zinc-50 border-zinc-200"}`}
+                />
+              </div>
+
+              <div className="grid grid-cols-2 gap-4">
+                <div>
+                  <label className="block mb-1 font-bold text-zinc-400 uppercase">Nomor HP / Kontak</label>
+                  <input 
+                    type="text" 
+                    required 
+                    value={compPhone}
+                    onChange={(e) => setCompPhone(e.target.value)}
+                    className={`w-full p-2.5 rounded-lg border ${dark ? "bg-zinc-800 border-zinc-700 text-white" : "bg-zinc-50 border-zinc-200"}`}
+                  />
+                </div>
+                <div>
+                  <label className="block mb-1 font-bold text-zinc-400 uppercase">Email Perusahaan</label>
+                  <input 
+                    type="email" 
+                    required 
+                    value={compEmail}
+                    onChange={(e) => setCompEmail(e.target.value)}
+                    className={`w-full p-2.5 rounded-lg border ${dark ? "bg-zinc-800 border-zinc-700 text-white" : "bg-zinc-50 border-zinc-200"}`}
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="block mb-1 font-bold text-zinc-400 uppercase">Alamat Kantor Pusat</label>
+                <textarea 
+                  rows={2}
+                  required
+                  value={compAddress}
+                  onChange={(e) => setCompAddress(e.target.value)}
+                  className={`w-full p-2.5 rounded-lg border resize-none ${dark ? "bg-zinc-800 border-zinc-700 text-white" : "bg-zinc-50 border-zinc-200"}`}
+                />
+              </div>
+
+              <div className="grid grid-cols-2 gap-4">
+                <div>
+                  <label className="block mb-1 font-bold text-zinc-400 uppercase">Visi Utama</label>
+                  <textarea 
+                    rows={2}
+                    value={compVision}
+                    onChange={(e) => setCompVision(e.target.value)}
+                    className={`w-full p-2.5 rounded-lg border resize-none ${dark ? "bg-zinc-800 border-zinc-700 text-white" : "bg-zinc-50 border-zinc-200"}`}
+                  />
+                </div>
+                <div>
+                  <label className="block mb-1 font-bold text-zinc-400 uppercase">Misi Utama</label>
+                  <textarea 
+                    rows={2}
+                    value={compMission}
+                    onChange={(e) => setCompMission(e.target.value)}
+                    className={`w-full p-2.5 rounded-lg border resize-none ${dark ? "bg-zinc-800 border-zinc-700 text-white" : "bg-zinc-50 border-zinc-200"}`}
+                  />
+                </div>
+              </div>
+
+              <button
+                type="submit"
+                className="w-full py-3 bg-emerald-500 hover:bg-emerald-600 transition-colors text-white font-extrabold rounded-lg tracking-wider cursor-pointer font-sans"
+              >
+                Daulat Perubahan Perusahaan
+              </button>
+            </form>
+          </div>
+        </div>
+      )}
+
+    </div>
+  );
+};
